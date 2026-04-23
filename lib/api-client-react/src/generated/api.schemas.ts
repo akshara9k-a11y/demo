@@ -8,3 +8,73 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ErrorResponse {
+  error: string;
+}
+
+export interface Profile {
+  country: string;
+  /** e.g. Under 18, 18-24, 25-34, 35-44, 45-54, 55-64, 65+ */
+  ageGroup: string;
+  gender?: string;
+  /** e.g. Student, Farmer, Self-employed, Salaried, Unemployed, Retired, Homemaker */
+  occupation: string;
+  /** low, middle, or high */
+  incomeLevel: string;
+  /** e.g. None, Primary, Secondary, Undergraduate, Postgraduate */
+  education?: string;
+  /** Free-text description of life situation, needs, or goals */
+  situation: string;
+}
+
+export interface CreateSearchRequest {
+  profile: Profile;
+}
+
+export interface Scheme {
+  id: number;
+  name: string;
+  category: string;
+  description: string;
+  eligibility: string;
+  benefits: string;
+  howToApply: string;
+  officialUrl?: string;
+  /** 0-100 fit score */
+  matchScore: number;
+  matchReason: string;
+}
+
+export interface Search {
+  id: number;
+  createdAt: string;
+  profile: Profile;
+  /** Short AI summary of the user's situation and what to focus on */
+  summary: string;
+  schemes: Scheme[];
+}
+
+export interface SearchSummary {
+  id: number;
+  createdAt: string;
+  profile: Profile;
+  schemeCount: number;
+  topCategory?: string;
+}
+
+export interface Stats {
+  totalSearches: number;
+  totalSchemesSurfaced: number;
+  averageMatchScore: number;
+  countriesCovered: number;
+}
+
+export interface CategoryCount {
+  category: string;
+  count: number;
+}
+
+export type CategoryCountList = CategoryCount[];
+
+export type SearchSummaryList = SearchSummary[];

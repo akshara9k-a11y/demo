@@ -5,18 +5,29 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  CategoryCountList,
+  CreateSearchRequest,
+  ErrorResponse,
+  HealthStatus,
+  Search,
+  SearchSummaryList,
+  Stats,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -25,7 +36,6 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const getHealthCheckUrl = () => {
@@ -92,6 +102,476 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List recent searches
+ */
+export const getListSearchesUrl = () => {
+  return `/api/searches`;
+};
+
+export const listSearches = async (
+  options?: RequestInit,
+): Promise<SearchSummaryList> => {
+  return customFetch<SearchSummaryList>(getListSearchesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSearchesQueryKey = () => {
+  return [`/api/searches`] as const;
+};
+
+export const getListSearchesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSearches>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSearches>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSearchesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSearches>>> = ({
+    signal,
+  }) => listSearches({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSearches>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSearchesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSearches>>
+>;
+export type ListSearchesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List recent searches
+ */
+
+export function useListSearches<
+  TData = Awaited<ReturnType<typeof listSearches>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSearches>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSearchesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new scheme search
+ */
+export const getCreateSearchUrl = () => {
+  return `/api/searches`;
+};
+
+export const createSearch = async (
+  createSearchRequest: CreateSearchRequest,
+  options?: RequestInit,
+): Promise<Search> => {
+  return customFetch<Search>(getCreateSearchUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createSearchRequest),
+  });
+};
+
+export const getCreateSearchMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSearch>>,
+    TError,
+    { data: BodyType<CreateSearchRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createSearch>>,
+  TError,
+  { data: BodyType<CreateSearchRequest> },
+  TContext
+> => {
+  const mutationKey = ["createSearch"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createSearch>>,
+    { data: BodyType<CreateSearchRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createSearch(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateSearchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createSearch>>
+>;
+export type CreateSearchMutationBody = BodyType<CreateSearchRequest>;
+export type CreateSearchMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new scheme search
+ */
+export const useCreateSearch = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSearch>>,
+    TError,
+    { data: BodyType<CreateSearchRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createSearch>>,
+  TError,
+  { data: BodyType<CreateSearchRequest> },
+  TContext
+> => {
+  return useMutation(getCreateSearchMutationOptions(options));
+};
+
+/**
+ * @summary Get a search and its matched schemes
+ */
+export const getGetSearchUrl = (id: number) => {
+  return `/api/searches/${id}`;
+};
+
+export const getSearch = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Search> => {
+  return customFetch<Search>(getGetSearchUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSearchQueryKey = (id: number) => {
+  return [`/api/searches/${id}`] as const;
+};
+
+export const getGetSearchQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSearch>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSearch>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSearchQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSearch>>> = ({
+    signal,
+  }) => getSearch(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getSearch>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetSearchQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSearch>>
+>;
+export type GetSearchQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a search and its matched schemes
+ */
+
+export function useGetSearch<
+  TData = Awaited<ReturnType<typeof getSearch>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSearch>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSearchQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Delete a search
+ */
+export const getDeleteSearchUrl = (id: number) => {
+  return `/api/searches/${id}`;
+};
+
+export const deleteSearch = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteSearchUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteSearchMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSearch>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteSearch>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteSearch"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteSearch>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteSearch(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteSearchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteSearch>>
+>;
+
+export type DeleteSearchMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a search
+ */
+export const useDeleteSearch = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSearch>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteSearch>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteSearchMutationOptions(options));
+};
+
+/**
+ * @summary Aggregate stats
+ */
+export const getGetStatsUrl = () => {
+  return `/api/stats`;
+};
+
+export const getStats = async (options?: RequestInit): Promise<Stats> => {
+  return customFetch<Stats>(getGetStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStatsQueryKey = () => {
+  return [`/api/stats`] as const;
+};
+
+export const getGetStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getStats>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetStatsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStats>>> = ({
+    signal,
+  }) => getStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStats>>
+>;
+export type GetStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Aggregate stats
+ */
+
+export function useGetStats<
+  TData = Awaited<ReturnType<typeof getStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getStats>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetStatsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Most surfaced scheme categories
+ */
+export const getGetPopularCategoriesUrl = () => {
+  return `/api/popular-categories`;
+};
+
+export const getPopularCategories = async (
+  options?: RequestInit,
+): Promise<CategoryCountList> => {
+  return customFetch<CategoryCountList>(getGetPopularCategoriesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPopularCategoriesQueryKey = () => {
+  return [`/api/popular-categories`] as const;
+};
+
+export const getGetPopularCategoriesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPopularCategories>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPopularCategories>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPopularCategoriesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPopularCategories>>
+  > = ({ signal }) => getPopularCategories({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPopularCategories>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPopularCategoriesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPopularCategories>>
+>;
+export type GetPopularCategoriesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Most surfaced scheme categories
+ */
+
+export function useGetPopularCategories<
+  TData = Awaited<ReturnType<typeof getPopularCategories>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPopularCategories>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPopularCategoriesQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

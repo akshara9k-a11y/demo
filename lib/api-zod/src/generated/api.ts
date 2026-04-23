@@ -8,9 +8,142 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List recent searches
+ */
+export const ListSearchesResponseItem = zod.object({
+  id: zod.number(),
+  createdAt: zod.coerce.date(),
+  profile: zod.object({
+    country: zod.string(),
+    ageGroup: zod
+      .string()
+      .describe("e.g. Under 18, 18-24, 25-34, 35-44, 45-54, 55-64, 65+"),
+    gender: zod.string().optional(),
+    occupation: zod
+      .string()
+      .describe(
+        "e.g. Student, Farmer, Self-employed, Salaried, Unemployed, Retired, Homemaker",
+      ),
+    incomeLevel: zod.string().describe("low, middle, or high"),
+    education: zod
+      .string()
+      .optional()
+      .describe("e.g. None, Primary, Secondary, Undergraduate, Postgraduate"),
+    situation: zod
+      .string()
+      .describe("Free-text description of life situation, needs, or goals"),
+  }),
+  schemeCount: zod.number(),
+  topCategory: zod.string().optional(),
+});
+export const ListSearchesResponse = zod.array(ListSearchesResponseItem);
+
+/**
+ * @summary Create a new scheme search
+ */
+export const CreateSearchBody = zod.object({
+  profile: zod.object({
+    country: zod.string(),
+    ageGroup: zod
+      .string()
+      .describe("e.g. Under 18, 18-24, 25-34, 35-44, 45-54, 55-64, 65+"),
+    gender: zod.string().optional(),
+    occupation: zod
+      .string()
+      .describe(
+        "e.g. Student, Farmer, Self-employed, Salaried, Unemployed, Retired, Homemaker",
+      ),
+    incomeLevel: zod.string().describe("low, middle, or high"),
+    education: zod
+      .string()
+      .optional()
+      .describe("e.g. None, Primary, Secondary, Undergraduate, Postgraduate"),
+    situation: zod
+      .string()
+      .describe("Free-text description of life situation, needs, or goals"),
+  }),
+});
+
+/**
+ * @summary Get a search and its matched schemes
+ */
+export const GetSearchParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetSearchResponse = zod.object({
+  id: zod.number(),
+  createdAt: zod.coerce.date(),
+  profile: zod.object({
+    country: zod.string(),
+    ageGroup: zod
+      .string()
+      .describe("e.g. Under 18, 18-24, 25-34, 35-44, 45-54, 55-64, 65+"),
+    gender: zod.string().optional(),
+    occupation: zod
+      .string()
+      .describe(
+        "e.g. Student, Farmer, Self-employed, Salaried, Unemployed, Retired, Homemaker",
+      ),
+    incomeLevel: zod.string().describe("low, middle, or high"),
+    education: zod
+      .string()
+      .optional()
+      .describe("e.g. None, Primary, Secondary, Undergraduate, Postgraduate"),
+    situation: zod
+      .string()
+      .describe("Free-text description of life situation, needs, or goals"),
+  }),
+  summary: zod
+    .string()
+    .describe("Short AI summary of the user's situation and what to focus on"),
+  schemes: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      category: zod.string(),
+      description: zod.string(),
+      eligibility: zod.string(),
+      benefits: zod.string(),
+      howToApply: zod.string(),
+      officialUrl: zod.string().optional(),
+      matchScore: zod.number().describe("0-100 fit score"),
+      matchReason: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Delete a search
+ */
+export const DeleteSearchParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Aggregate stats
+ */
+export const GetStatsResponse = zod.object({
+  totalSearches: zod.number(),
+  totalSchemesSurfaced: zod.number(),
+  averageMatchScore: zod.number(),
+  countriesCovered: zod.number(),
+});
+
+/**
+ * @summary Most surfaced scheme categories
+ */
+export const GetPopularCategoriesResponseItem = zod.object({
+  category: zod.string(),
+  count: zod.number(),
+});
+export const GetPopularCategoriesResponse = zod.array(
+  GetPopularCategoriesResponseItem,
+);

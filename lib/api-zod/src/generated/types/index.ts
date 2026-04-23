@@ -6,4 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./categoryCount";
+export * from "./categoryCountList";
+export * from "./createSearchRequest";
+export * from "./errorResponse";
 export * from "./healthStatus";
+export * from "./profile";
+export * from "./scheme";
+export * from "./search";
+export * from "./searchSummary";
+export * from "./searchSummaryList";
+export * from "./stats";
